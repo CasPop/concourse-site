@@ -284,26 +284,26 @@
    ]
   },
   "postcard": {
-   "image": "postcard_desk.jpg",
-   "caption": "A postcard on the gate's stack, bottom right.",
+   "image": "postcard.jpg",
+   "caption": "On the gate's desk, bottom left, the day a plane from that city is looked after. This is the smallest it gets.",
    "quads": [
     {
      "pts": [
       [
-       428,
-       793
+       148.0,
+       730.7
       ],
       [
-       498,
-       788
+       226.0,
+       727.4
       ],
       [
-       502,
-       827
+       228.1,
+       779.4
       ],
       [
-       430,
-       833
+       150.2,
+       782.6
       ]
      ]
     }
@@ -415,6 +415,32 @@
       [
        0,
        960
+      ]
+     ]
+    }
+   ]
+  },
+  "postcard_book": {
+   "image": "postcard_book.jpg",
+   "caption": "In the player's book, on the card from its city (Palma stands in here for yours). This is the biggest it gets.",
+   "quads": [
+    {
+     "pts": [
+      [
+       28.0,
+       447.0
+      ],
+      [
+       256.0,
+       447.0
+      ],
+      [
+       256.0,
+       599.0
+      ],
+      [
+       28.0,
+       599.0
       ]
      ]
     }

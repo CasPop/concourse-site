@@ -49,6 +49,8 @@ const state = {
   guardSeen: false,
   piece: null,
   busy: false,
+  city: "", // a postcard's city: a code of CFG.cities, or ANY_CITY
+  autoName: "", // the name the city filled in, so a name she typed is never written over
 };
 
 // ---- small helpers ---------------------------------------------------------
@@ -468,6 +470,7 @@ function rework(geometry) {
 // ---- the corner editor ------------------------------------------------------------
 
 function drawCorners() {
+  shapeCheck();
   const c = $("paper");
   const img = state.src;
   const s = Math.min(1, 900 / Math.max(img.width, img.height));
@@ -690,6 +693,49 @@ function wireFrameEditor() {
   c.addEventListener("pointercancel", end);
 }
 
+// ---- a postcard's city ----------------------------------------------------------------
+
+const ANY_CITY = "any";
+
+function cityName(code) {
+  const c = CFG.cities.find((x) => x.code === code);
+  return c ? c.name : "";
+}
+
+function setCity(code) {
+  state.city = code;
+  $("city").value = code;
+  $("city-line").textContent = code === ANY_CITY
+    ? "Say which city in the note below. If you leave it open, CasPop picks one."
+    : "It goes on the postcard from this city.";
+  const name = cityName(code);
+  if ($("name").value === "" || $("name").value === state.autoName) $("name").value = state.autoName = name;
+  $("pv-kind").textContent = state.kind.label + (name ? " from " + name : "");
+}
+
+function fillCities() {
+  const opts = [["", "Pick a city"], ...CFG.cities.map((c) => [c.code, c.name]), [ANY_CITY, "Any city, or I will say in the note"]];
+  $("city").replaceChildren(...opts.map(([v, t]) => {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = t;
+    return o;
+  }));
+  const names = CFG.cities.map((c) => c.name);
+  $("kind-cities").textContent = `The cities: ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}. You pick yours when you send it.`;
+}
+
+// Taller than wide inside the corners: sideways, or drawn upright.
+function shapeCheck() {
+  let tall = false;
+  if (state.kind.asks_city && state.mode !== "screen") {
+    const [a, b, c, d] = state.corners;
+    const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    tall = len(a, b) + len(d, c) < len(a, d) + len(b, c);
+  }
+  $("shape-warn").hidden = !tall;
+}
+
 // ---- the checks ------------------------------------------------------------------------
 
 const CHECK_TEXT = {
@@ -754,7 +800,9 @@ function pickKind(k) {
     li.textContent = t;
     return li;
   }));
-  $("kind-where").textContent = k.object
+  $("kind-cities").hidden = !k.asks_city;
+  state.city = "";
+  $("kind-where").textContent = k.where ? k.where : k.object
     ? "We build it in 3D from your drawing, by hand. You get a picture of it to approve before it goes in."
     : k.in_game
       ? "It is in the game now: it shows as you made it."
@@ -772,6 +820,7 @@ function pickMode(mode) {
   $("photo-in").hidden = mode === "screen";
   $("screen-in").hidden = mode !== "screen";
   $("paint-more").hidden = mode !== "paint";
+  $("wide-line").hidden = !state.kind.asks_city;
   $("table-line").textContent = mode === "paint" ? "Anything plain that is not your piece's own colour." : "Darker than the paper for a drawing.";
   $("take-label").hidden = false;
   for (const id of ["take-input", "choose-input", "file-input"]) $(id).value = "";
@@ -795,7 +844,7 @@ function resetSettings() {
   state.guardSeen = false;
   state.byHand = false;
   $("frames").replaceChildren();
-  $("name").value = "";
+  $("name").value = state.autoName = "";
   $("note").value = "";
   say($("send-msg"), "", "");
 }
@@ -876,7 +925,12 @@ async function takeFile(file) {
 function openPreview(good) {
   show("preview");
   $("pv-kind").textContent = state.kind.label;
+  $("city-row").hidden = !state.kind.asks_city;
+  $("credit").hidden = !state.kind.asks_city;
+  $("credit").textContent = `In the game it says: by ${state.artist}.`;
+  if (state.kind.asks_city) setCity(state.city);
   const screen = state.mode === "screen";
+  if (screen) shapeCheck();
   $("mode-switch").hidden = screen;
   $("sw-paper").checked = state.mode === "paper";
   $("sw-paint").checked = state.mode === "paint";
@@ -976,6 +1030,7 @@ async function photoBlob() {
 
 function settings() {
   const base = { mode: state.mode, checks: state.checks, anyway: state.anyway };
+  if (state.kind.asks_city) base.city = state.city;
   if (state.mode === "screen") {
     const cr = screenCrop();
     const k = state.natural[0] / state.src.width;
@@ -998,9 +1053,16 @@ function settings() {
   return { ...common, trim: state.trim, whites: state.whites, lines: state.lines, lift: state.lift };
 }
 
+const SENT_STEPS = [$("sent-setup").textContent, $("sent-back").textContent];
+
 async function send() {
   if (state.busy) return;
   if (!state.piece) return;
+  if (state.kind.asks_city && !state.city) {
+    say($("send-msg"), "Pick which city it is first.", "error");
+    $("city").focus();
+    return;
+  }
   const name = $("name").value.trim();
   if (!name) {
     say($("send-msg"), "Give the piece a name first.", "error");
@@ -1039,7 +1101,16 @@ async function send() {
       if (r.status === 413) throw new Error((body.message || "The upload is too large.") + " Tap Send again: the page makes the photo smaller.");
       throw new Error(body.message || "The art desk did not take it this time. Please tap Send again in a moment.");
     }
-    $("sent-name").textContent = name;
+    const card = !!state.kind.asks_city;
+    $("sent-name").textContent = name + (body.city && body.city !== name ? `, ${body.city}` : "");
+    $("sent-setup").textContent = card ? "He sets it up in the game. Postcards have no price: players get them from the planes they turn." : SENT_STEPS[0];
+    $("sent-back").textContent = card ? `He sends you a picture of it in the game. It says: by ${state.artist}.` : SENT_STEPS[1];
+    $("again-same").hidden = !card;
+    $("again-same").textContent = `Send another ${state.kind.label.toLowerCase()}`;
+    $("again").textContent = card ? "Send something else" : "Send another";
+    $("again").className = card ? "second" : "go";
+    // The next one is a new card: its own city, its own name.
+    state.city = "";
     const keep = $("sent-preview");
     keep.width = prev.width;
     keep.height = prev.height;
@@ -1132,6 +1203,9 @@ async function main() {
   $("back-mode").addEventListener("click", () => show("mode"));
   $("back-picture").addEventListener("click", () => pickMode(state.mode));
   $("again").addEventListener("click", () => show("kinds"));
+  $("again-same").addEventListener("click", () => pickMode(state.mode));
+  $("city").addEventListener("change", (e) => { setCity(e.target.value); say($("send-msg"), "", ""); });
+  fillCities();
   $("check-again").addEventListener("click", () => pickMode(state.mode));
   $("check-anyway").addEventListener("click", () => {
     state.anyway = true;

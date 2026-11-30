@@ -51,6 +51,7 @@
 <div>
 <ul id="kind-tips" class="tips"></ul>
 <p id="kind-where" class="hint"></p>
+<p id="kind-cities" class="hint" hidden></p>
 </div>
 </div>
 <h2>How did you make it?</h2>
@@ -86,6 +87,7 @@
 <input id="take-input" class="file" type="file" accept="image/*" capture="environment" tabindex="-1" aria-label="Take a photo">
 <input id="choose-input" class="file" type="file" accept="image/*" tabindex="-1" aria-label="Choose from my photos">
 <p id="photo-msg" class="note" hidden></p>
+<p id="wide-line" class="note" hidden>A postcard is wider than tall. Turn the paper so its long side runs left to right, and turn your phone on its side too. Fill the whole sheet, right to the edges.</p>
 <h2>For a good photo</h2>
 <div class="guide">
 <figure>
@@ -166,6 +168,7 @@
 <p>This looks painted. The paper clean-up can wash colours out.</p>
 <div class="row wrap"><button type="button" class="small" id="guard-keep">Keep my colours</button><button type="button" class="small" id="guard-drawing">It is a drawing</button></div>
 </div>
+<p id="shape-warn" class="note warn" hidden>This looks taller than wide, and a postcard is wider than tall. If it is only sideways, open Change the picture and tap Turn a quarter. If you drew it upright, it will show with a margin at each side.</p>
 <p id="good" class="hint good" hidden>This photo looks good.</p>
 <p id="working" class="working" hidden>Working...</p>
 <div id="frames" class="frames"></div>
@@ -261,10 +264,16 @@
 </details>
 
 <h2>Send it</h2>
+<div id="city-row" hidden>
+<label for="city">Which city is it?</label>
+<select id="city"></select>
+<p id="city-line" class="hint">It goes on the postcard from this city.</p>
+</div>
 <label for="name">Name of the piece</label>
 <input type="text" id="name" maxlength="40" autocomplete="off" placeholder="Harbour at dawn">
 <label for="note">A note for CasPop (optional)</label>
 <textarea id="note" maxlength="600" rows="3" placeholder="Where you see it going, colours you had in mind..."></textarea>
+<p id="credit" class="hint" hidden></p>
 <p id="send-msg" class="note" hidden></p>
 <button type="button" id="send" class="go">Send it to CasPop</button>
 <p class="hint">Sends the finished piece and your original picture to CasPop. Nothing goes in the game until he has looked at it with you.</p>
@@ -277,10 +286,11 @@
 <p>CasPop has it now. Here is what happens next:</p>
 <ol>
 <li>He looks at it, usually within a few days.</li>
-<li>He sets it up in the game and picks its price.</li>
-<li>He sends you a picture of it on the gate. Your name goes on it.</li>
+<li id="sent-setup">He sets it up in the game and picks its price.</li>
+<li id="sent-back">He sends you a picture of it on the gate. Your name goes on it.</li>
 </ol>
 <canvas id="sent-preview" class="phone"></canvas>
+<button type="button" id="again-same" class="go" hidden></button>
 <button type="button" id="again" class="go">Send another</button>
 </div>
 </section>
